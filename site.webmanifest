@@ -1,0 +1,13 @@
+{
+  "name": "Ayyappa Tent House",
+  "short_name": "Ayyappa",
+  "description": "Premium event decorators in Kakinada & Rajahmundry since 2004.",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ],
+  "theme_color": "#780818",
+  "background_color": "#FEFCF7",
+  "display": "standalone",
+  "start_url": "."
+}

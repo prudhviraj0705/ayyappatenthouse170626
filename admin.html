@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en-IN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="Admin portal for Ayyappa Tent House.">
+<title>Admin · Ayyappa Tent House</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700;800&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --maroon:#780818;--maroon-lt:#8B0A28;--gold:#A87008;--gold-lt:#C8900A;--gold-deep:#9A7A14;
+  --ink:#FEFCF7;--ink-2:#FBF7F0;--ink-3:#FFFEF8;--paper:#500510;
+  --t:#200408;--t-mut:rgba(32,4,8,.62);--t-dim:rgba(32,4,8,.45);
+  --line:rgba(120,8,24,.12);--ok:#1A7F4B;--warn:#B45309;--err:#B91C1C;
+  --serif:'Hanken Grotesk',system-ui,sans-serif;--body:'Outfit',system-ui,sans-serif;
+  --ease:cubic-bezier(.22,.61,.36,1);--shadow:0 1px 3px rgba(80,5,16,.06),0 8px 24px -12px rgba(80,5,16,.12);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--body);background:var(--ink-2);color:var(--t);line-height:1.55;-webkit-font-smoothing:antialiased;font-weight:300;}
+a{color:var(--maroon);}
+h1,h2,h3,h4{font-family:var(--serif);font-weight:700;letter-spacing:-.02em;color:#1A0306;}
+button{font-family:var(--body);cursor:pointer;}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px;border-radius:4px;}
+.hidden{display:none!important;}
+
+/* ===== LOGIN ===== */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:1.5rem;background:radial-gradient(120% 120% at 70% 10%,#FFF8EC,#FBF7F0 60%,#FEFCF7);}
+.login-card{width:100%;max-width:400px;background:var(--ink-3);border:1px solid var(--line);border-radius:24px;padding:2.5rem;box-shadow:var(--shadow);}
+.login-brand{display:flex;align-items:center;gap:.75rem;margin-bottom:2rem;}
+.login-brand .mark{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,var(--maroon),var(--maroon-lt));display:flex;align-items:center;justify-content:center;}
+.login-brand .mark svg{width:22px;height:22px;}
+.login-brand b{font-family:var(--serif);font-weight:700;font-size:1.05rem;color:#1A0306;display:block;line-height:1.1;}
+.login-brand span{font-size:.66rem;letter-spacing:.18em;text-transform:uppercase;color:var(--gold);}
+.login-card h1{font-size:1.5rem;margin-bottom:.4rem;}
+.login-card .sub{font-size:.9rem;color:var(--t-mut);margin-bottom:1.8rem;}
+.field{margin-bottom:1.1rem;}
+.field label{display:block;font-size:.8rem;font-weight:500;color:var(--t);margin-bottom:.4rem;}
+.field input,.field select,.field textarea{width:100%;padding:.8rem 1rem;border:1px solid var(--line);border-radius:12px;background:var(--ink);font-family:var(--body);font-size:.95rem;color:var(--t);transition:border-color .25s,box-shadow .25s;}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--maroon);box-shadow:0 0 0 3px rgba(120,8,24,.1);}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;font-weight:500;font-size:.92rem;padding:.85rem 1.4rem;border-radius:12px;border:none;transition:transform .3s var(--ease),box-shadow .3s,background .3s;min-height:46px;}
+.btn-primary{background:linear-gradient(135deg,var(--maroon),var(--maroon-lt));color:#FEFCF7;width:100%;box-shadow:0 8px 24px -10px rgba(120,8,24,.5);}
+.btn-primary:hover{transform:translateY(-2px);}
+.btn-primary:disabled{opacity:.6;cursor:not-allowed;transform:none;}
+.btn-ghost{background:transparent;border:1px solid var(--line);color:var(--t);}
+.btn-ghost:hover{background:rgba(120,8,24,.05);border-color:var(--maroon);}
+.btn-sm{padding:.5rem .9rem;font-size:.82rem;min-height:38px;border-radius:9px;}
+.btn-danger{background:transparent;border:1px solid rgba(185,28,28,.3);color:var(--err);}
+.btn-danger:hover{background:rgba(185,28,28,.08);}
+.msg{padding:.7rem 1rem;border-radius:10px;font-size:.85rem;margin-bottom:1rem;}
+.msg-err{background:rgba(185,28,28,.08);color:var(--err);border:1px solid rgba(185,28,28,.2);}
+.msg-ok{background:rgba(26,127,75,.08);color:var(--ok);border:1px solid rgba(26,127,75,.2);}
+
+/* ===== APP SHELL ===== */
+.shell{min-height:100vh;display:grid;grid-template-columns:248px 1fr;}
+.side{background:var(--paper);color:#FEFCF7;padding:1.6rem 1rem;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;}
+.side-brand{display:flex;align-items:center;gap:.7rem;padding:0 .6rem 1.6rem;border-bottom:1px solid rgba(254,252,247,.12);margin-bottom:1.2rem;}
+.side-brand .mark{width:38px;height:38px;border-radius:11px;background:rgba(254,252,247,.12);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.side-brand .mark svg{width:20px;height:20px;}
+.side-brand b{font-family:var(--serif);font-size:.95rem;color:#FEFCF7;display:block;line-height:1.1;}
+.side-brand span{font-size:.6rem;letter-spacing:.16em;text-transform:uppercase;color:#E4C46A;}
+.side-nav{display:flex;flex-direction:column;gap:.25rem;flex:1;}
+.side-nav button{display:flex;align-items:center;gap:.75rem;width:100%;text-align:left;padding:.7rem .8rem;border-radius:11px;background:transparent;border:none;color:rgba(254,252,247,.72);font-size:.9rem;font-weight:400;transition:background .25s,color .25s;}
+.side-nav button svg{width:18px;height:18px;flex-shrink:0;}
+.side-nav button:hover{background:rgba(254,252,247,.08);color:#FEFCF7;}
+.side-nav button.active{background:rgba(254,252,247,.14);color:#FEFCF7;font-weight:500;}
+.side-foot{border-top:1px solid rgba(254,252,247,.12);padding-top:1rem;}
+.side-user{font-size:.78rem;color:rgba(254,252,247,.6);padding:0 .6rem .8rem;word-break:break-all;}
+.main{padding:2rem clamp(1.2rem,3vw,2.5rem);max-width:1100px;width:100%;}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1.8rem;flex-wrap:wrap;}
+.page-head h1{font-size:1.8rem;}
+.page-head p{color:var(--t-mut);font-size:.9rem;margin-top:.2rem;}
+
+/* Stats cards */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:1rem;margin-bottom:2rem;}
+.stat-card{background:var(--ink-3);border:1px solid var(--line);border-radius:16px;padding:1.4rem;box-shadow:var(--shadow);}
+.stat-card .n{font-family:var(--serif);font-weight:700;font-size:2.2rem;color:var(--maroon);line-height:1;letter-spacing:-.03em;}
+.stat-card .l{font-size:.8rem;color:var(--t-mut);margin-top:.5rem;text-transform:uppercase;letter-spacing:.08em;}
+
+/* Table */
+.card{background:var(--ink-3);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden;}
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:.88rem;}
+th{text-align:left;padding:.9rem 1rem;font-weight:600;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--t-mut);border-bottom:1px solid var(--line);background:var(--ink-2);}
+td{padding:.9rem 1rem;border-bottom:1px solid var(--line);vertical-align:middle;}
+tr:last-child td{border-bottom:none;}
+tr:hover td{background:rgba(120,8,24,.02);}
+.badge{display:inline-block;padding:.25rem .65rem;border-radius:100px;font-size:.72rem;font-weight:600;letter-spacing:.02em;}
+.b-new{background:rgba(26,127,75,.12);color:var(--ok);}
+.b-contacted{background:rgba(180,83,9,.12);color:var(--warn);}
+.b-quoted{background:rgba(120,8,24,.1);color:var(--maroon);}
+.b-won{background:rgba(26,127,75,.18);color:var(--ok);}
+.b-lost,.b-archived,.b-delete{background:rgba(32,4,8,.08);color:var(--t-dim);}
+.b-insert{background:rgba(26,127,75,.12);color:var(--ok);}
+.b-update{background:rgba(180,83,9,.12);color:var(--warn);}
+.thumb{width:54px;height:42px;object-fit:cover;border-radius:8px;border:1px solid var(--line);}
+.row-actions{display:flex;gap:.4rem;flex-wrap:wrap;}
+.empty{text-align:center;padding:3rem 1rem;color:var(--t-mut);}
+.empty h3{font-size:1.2rem;margin-bottom:.4rem;}
+
+/* Modal */
+.modal-bg{position:fixed;inset:0;background:rgba(14,4,6,.5);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:1.5rem;z-index:100;}
+.modal{background:var(--ink-3);border-radius:20px;width:100%;max-width:480px;padding:2rem;box-shadow:0 30px 70px -20px rgba(0,0,0,.4);max-height:90vh;overflow-y:auto;}
+.modal h2{font-size:1.3rem;margin-bottom:1.4rem;}
+.modal-actions{display:flex;gap:.7rem;margin-top:1.5rem;}
+.modal-actions .btn{flex:1;}
+.toast{position:fixed;bottom:1.5rem;left:50%;transform:translateX(-50%);background:#1A0306;color:#FEFCF7;padding:.85rem 1.5rem;border-radius:100px;font-size:.88rem;box-shadow:0 12px 40px -10px rgba(0,0,0,.5);z-index:200;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(-4px);}
+.spinner{width:18px;height:18px;border:2px solid rgba(254,252,247,.3);border-top-color:#FEFCF7;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading-row{padding:3rem;text-align:center;color:var(--t-mut);}
+.filter-bar{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem;}
+.filter-bar .btn.on{background:linear-gradient(135deg,var(--maroon),var(--maroon-lt));color:#FEFCF7;border-color:var(--maroon);}
+
+@media(max-width:768px){
+  .shell{grid-template-columns:1fr;}
+  .side{position:static;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap;gap:.5rem;padding:1rem;}
+  .side-brand{border:none;margin:0;padding:0;flex:1;}
+  .side-nav{flex-direction:row;flex-wrap:wrap;flex:none;width:100%;}
+  .side-nav button{width:auto;}
+  .side-foot{border:none;padding:0;width:100%;}
+  .side-user{display:none;}
+}
+
+/* anchor offset under fixed nav */
+#story,#services,#contact,[id]{scroll-margin-top:96px;}
+
+/* ═══ ADMIN PROFESSIONAL POLISH ═══ */
+.card,.stat-card,.panel{transition:box-shadow .35s cubic-bezier(.22,1,.36,1),transform .35s cubic-bezier(.22,1,.36,1)!important;}
+.stat-card:hover{transform:translateY(-3px)!important;box-shadow:0 14px 32px -12px rgba(80,5,16,.2)!important;}
+.btn{transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .2s ease,filter .2s ease!important;}
+.btn-primary:hover{transform:translateY(-1px)!important;box-shadow:0 6px 18px -6px rgba(168,112,8,.45)!important;}
+tbody tr{transition:background .25s ease!important;}
+a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--gold,#A87008)!important;outline-offset:2px!important;}
+@media(prefers-reduced-motion:reduce){.card,.stat-card,.btn,tbody tr{transition:none!important;transform:none!important;}}
+</style>
+
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#780818">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Admin · Ayyappa Tent House">
+<meta name="twitter:description" content="Admin portal for Ayyappa Tent House.">
+<meta name="twitter:image" content="https://ayyappatent.in/img/wedding.jpg">
+<meta property="og:image" content="https://ayyappatent.in/img/wedding.jpg">
+</head>
+<body>
+
+<!-- ===== LOGIN VIEW ===== -->
+<div class="login-wrap" id="loginView">
+  <div class="login-card">
+    <div class="login-brand">
+      <span class="mark"><svg viewBox="0 0 42 42" fill="none"><path d="M21 6 L33 30 L21 24 L9 30 Z" fill="#E4C46A"/><circle cx="21" cy="22" r="3" fill="#FBF8F3"/></svg></span>
+      <div><b>Ayyappa Tent House</b><span>Admin Portal</span></div>
+    </div>
+    <h1>Sign in</h1>
+    <p class="sub">Manage your gallery and customer enquiries.</p>
+    <div id="loginMsg"></div>
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="email">Email</label>
+        <input type="email" id="email" autocomplete="username" required>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" autocomplete="current-password" required>
+      </div>
+      <button type="submit" class="btn btn-primary" id="loginBtn">Sign in</button>
+    </form>
+  </div>
+</div>
+
+<!-- ===== APP SHELL ===== -->
+<div class="shell hidden" id="appView">
+  <aside class="side">
+    <div class="side-brand">
+      <span class="mark"><svg viewBox="0 0 42 42" fill="none"><path d="M21 6 L33 30 L21 24 L9 30 Z" fill="#E4C46A"/><circle cx="21" cy="22" r="3" fill="#FBF8F3"/></svg></span>
+      <div><b>Ayyappa</b><span>Admin</span></div>
+    </div>
+    <nav class="side-nav">
+      <button data-view="dashboard" class="active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg> Dashboard</button>
+      <button data-view="leads"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/></svg> Enquiries</button>
+      <button data-view="gallery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg> Gallery</button>
+      <button data-view="events"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg> Events</button>
+      <button data-view="blog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> Blog</button>
+      <button data-view="seo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg> SEO</button>
+      <button data-view="customers"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg> Customers</button>
+      <button data-view="users"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg> Users</button>
+      <button data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09a1.65 1.65 0 00-1-1.51 1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06a1.65 1.65 0 00.33-1.82 1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09a1.65 1.65 0 001.51-1 1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06a1.65 1.65 0 001.82.33h0a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51h0a1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06a1.65 1.65 0 00-.33 1.82v0a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg> Settings</button>
+    </nav>
+    <div class="side-foot">
+      <div class="side-user" id="sideUser"></div>
+      <button class="btn btn-ghost btn-sm" id="logoutBtn" style="width:100%;color:#FEFCF7;border-color:rgba(254,252,247,.2);">Sign out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- DASHBOARD -->
+    <section data-panel="dashboard">
+      <div class="page-head"><div><h1>Dashboard</h1><p>Overview of your enquiries and portfolio.</p></div></div>
+      <div class="stat-grid" id="statGrid"></div>
+      <div class="card">
+        <table><thead><tr><th>Recent enquiry</th><th>Event</th><th>Status</th><th>When</th></tr></thead>
+        <tbody id="recentLeads"><tr><td colspan="4" class="loading-row"><div class="spinner" style="border-color:rgba(120,8,24,.2);border-top-color:var(--maroon);margin:0 auto;"></div></td></tr></tbody></table>
+      </div>
+    </section>
+
+    <!-- LEADS -->
+    <section data-panel="leads" class="hidden">
+      <div class="page-head"><div><h1>Enquiries &amp; Bookings</h1><p>Leads from the website — filter by status to manage inquiries and confirmed bookings.</p></div></div>
+      <div class="filter-bar" id="leadFilters" role="group" aria-label="Filter by status"></div>
+      <div class="card"><div class="tbl-wrap">
+        <table><thead><tr><th>Name</th><th>Contact</th><th>Event</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="leadsBody"></tbody></table>
+      </div></div>
+    </section>
+
+    <!-- GALLERY -->
+    <section data-panel="gallery" class="hidden">
+      <div class="page-head">
+        <div><h1>Gallery</h1><p>Manage portfolio images shown across the site.</p></div>
+        <button class="btn btn-primary" id="addImgBtn" style="width:auto;">+ Add image</button>
+      </div>
+      <div class="card"><div class="tbl-wrap">
+        <table><thead><tr><th>Image</th><th>Category</th><th>Label</th><th>Order</th><th>Pinned</th><th>Actions</th></tr></thead>
+        <tbody id="galBody"></tbody></table>
+      </div></div>
+    </section>
+
+    <!-- EVENTS -->
+    <section data-panel="events" class="hidden">
+      <div class="page-head">
+        <div><h1>Events</h1><p>Manage showcased events and portfolio entries.</p></div>
+        <button class="btn btn-primary" id="addEventBtn" style="width:auto;">+ Add event</button>
+      </div>
+      <div class="card"><div class="tbl-wrap">
+        <table><thead><tr><th>Title</th><th>Category</th><th>Date</th><th>Venue</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody id="eventsBody"></tbody></table>
+      </div></div>
+    </section>
+
+    <!-- BLOG -->
+    <section data-panel="blog" class="hidden">
+      <div class="page-head">
+        <div><h1>Blog</h1><p>Write weekly posts — published posts appear on the Journal page automatically.</p></div>
+        <button class="btn btn-primary" id="addPostBtn" style="width:auto;">+ New post</button>
+      </div>
+      <div class="card"><div class="tbl-wrap">
+        <table><thead><tr><th>Title</th><th>Tag</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+        <tbody id="blogBody"></tbody></table>
+      </div></div>
+    </section>
+
+    <!-- SEO -->
+    <section data-panel="seo" class="hidden">
+      <div class="page-head"><div><h1>SEO</h1><p>How your pages appear in search — blog posts are editable here; core pages are managed in the site files.</p></div></div>
+      <div class="card" style="margin-bottom:1.2rem;"><div class="tbl-wrap">
+        <table><thead><tr><th>Blog post</th><th>URL slug</th><th>Search description (excerpt)</th><th>Actions</th></tr></thead>
+        <tbody id="seoBody"></tbody></table>
+      </div></div>
+      <div class="card"><div class="tbl-wrap">
+        <table><thead><tr><th>Core page</th><th>Indexed</th><th>Structured data</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Home</strong> — index.html</td><td><span class="badge b-won">yes</span></td><td>LocalBusiness</td></tr>
+          <tr><td><strong>Gallery</strong> + 10 category pages</td><td><span class="badge b-won">yes</span></td><td>—</td></tr>
+          <tr><td><strong>Journal</strong> + 6 guides</td><td><span class="badge b-won">yes</span></td><td>Article</td></tr>
+          <tr><td><strong>Locations</strong></td><td><span class="badge b-won">yes</span></td><td>LocalBusiness + FAQPage</td></tr>
+          <tr><td><strong>Admin</strong></td><td><span class="badge b-archived">noindex</span></td><td>—</td></tr>
+        </tbody></table>
+      </div></div>
+    </section>
+
+    <!-- CUSTOMERS -->
+    <section data-panel="customers" class="hidden">
+      <div class="page-head"><div><h1>Customers</h1><p>Every customer who has enquired, grouped across all their enquiries.</p></div></div>
+      <div class="card"><div class="tbl-wrap">
+        <table><thead><tr><th>Customer</th><th>Phone</th><th>Enquiries</th><th>Won</th><th>Last contact</th><th>Actions</th></tr></thead>
+        <tbody id="custBody"></tbody></table>
+      </div></div>
+    </section>
+
+    <!-- USERS -->
+    <section data-panel="users" class="hidden">
+      <div class="page-head">
+        <div><h1>Users</h1><p>Admin accounts with access to this portal.</p></div>
+      </div>
+      <div class="card"><div class="tbl-wrap">
+        <table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th></tr></thead>
+        <tbody id="usersBody"></tbody></table>
+      </div></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section data-panel="settings" class="hidden">
+      <div class="page-head"><div><h1>Settings</h1><p>Your account and business reference details.</p></div></div>
+      <div class="stat-grid" style="grid-template-columns:1fr 1fr;align-items:start;">
+        <div class="card" style="padding:1.6rem;">
+          <h3 style="font-size:1.05rem;margin-bottom:1rem;">Account</h3>
+          <p style="font-size:.85rem;color:var(--t-mut);margin-bottom:1.2rem;">Signed in as <strong id="setEmail">—</strong></p>
+          <div id="setMsg"></div>
+          <div class="field"><label for="setPass">New password</label><input id="setPass" type="password" autocomplete="new-password"></div>
+          <div class="field"><label for="setPass2">Confirm new password</label><input id="setPass2" type="password" autocomplete="new-password"></div>
+          <button class="btn btn-primary" id="setSave" style="width:100%;">Update password</button>
+        </div>
+        <div class="card" style="padding:1.6rem;">
+          <h3 style="font-size:1.05rem;margin-bottom:1rem;">Business reference</h3>
+          <p style="font-size:.88rem;color:var(--t-mut);line-height:1.8;">Ayyappa Tent House Lighting &amp; Decorations<br>Head Office: Kakinada · Branch: Rajahmundry<br>+91 92466 65498 · +91 88854 26662<br>Site: ayyappatent.in · Since 2004</p>
+          <p style="font-size:.78rem;color:var(--t-dim);margin-top:1rem;">Contact details shown on the website are part of the approved pages. Ask your developer to update them there if they change.</p>
+        </div>
+        <div class="card" style="padding:1.6rem;grid-column:1/-1;">
+          <h3 style="font-size:1.05rem;margin-bottom:1rem;">Recent activity (audit trail)</h3>
+          <div class="tbl-wrap"><table><thead><tr><th>When</th><th>Who</th><th>Action</th><th>Where</th></tr></thead>
+          <tbody id="actBody"><tr><td colspan="4" class="empty">Loading…</td></tr></tbody></table></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+  "use strict";
+  var SB_URL="https://awhmdbjpctdvpopugyus.supabase.co";
+  var SB_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF3aG1kYmpwY3RkdnBvcHVneXVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2OTY3NjcsImV4cCI6MjA5NTI3Mjc2N30.6CO8ZiIjPKmrX8K1VtDYkXDKjxmEQrkcnOwgSCyccHc";
+  var CATS=["wedding","stage","floral","led","engagement","tent","birthday","corporate","ac","hall"];
+  var sb=window.__sbClient||(window.__sbClient=supabase.createClient("https://awhmdbjpctdvpopugyus.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF3aG1kYmpwY3RkdnBvcHVneXVzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzk2OTY3NjcsImV4cCI6MjA5NTI3Mjc2N30.6CO8ZiIjPKmrX8K1VtDYkXDKjxmEQrkcnOwgSCyccHc"));
+
+  var $=function(s,r){return (r||document).querySelector(s);};
+  var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));};
+  var esc=function(s){var d=document.createElement("div");d.textContent=s==null?"":String(s);return d.innerHTML;};
+  function toast(m){var t=$("#toast");t.textContent=m;t.classList.add("show");setTimeout(function(){t.classList.remove("show");},2600);}
+  function msg(el,text,type){el.innerHTML=text?'<div class="msg msg-'+type+'">'+esc(text)+'</div>':"";}
+
+  /* ---- AUTH ---- */
+  var loginForm=$("#loginForm");
+  loginForm.addEventListener("submit",async function(e){
+    e.preventDefault();
+    var btn=$("#loginBtn"); btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
+    msg($("#loginMsg"),"","");
+    var email=$("#email").value.trim(), password=$("#password").value;
+    var r=await sb.auth.signInWithPassword({email:email,password:password});
+    btn.disabled=false; btn.textContent="Sign in";
+    if(r.error){ msg($("#loginMsg"),r.error.message,"err"); return; }
+    boot();
+  });
+  $("#logoutBtn").addEventListener("click",async function(){ await sb.auth.signOut(); location.reload(); });
+
+  /* ---- VIEW ROUTING ---- */
+  $$(".side-nav button").forEach(function(b){
+    b.addEventListener("click",function(){
+      $$(".side-nav button").forEach(function(x){x.classList.remove("active");});
+      b.classList.add("active");
+      var v=b.dataset.view;
+      $$("[data-panel]").forEach(function(p){p.classList.toggle("hidden",p.dataset.panel!==v);});
+      if(v==="leads") loadLeads();
+      if(v==="gallery") loadGallery();
+      if(v==="events") loadEvents();
+      if(v==="blog") loadBlog();
+      if(v==="seo") loadSeo();
+      if(v==="customers") loadCustomers();
+      if(v==="users") loadUsers();
+      if(v==="settings") loadSettings();
+      if(v==="dashboard") loadDashboard();
+    });
+  });
+
+  /* ---- DASHBOARD ---- */
+  async function loadDashboard(){
+    var leads=await sb.from("leads").select("status,name,event_type,created_at").order("created_at",{ascending:false});
+    var imgs=await sb.from("gallery_images").select("id",{count:"exact",head:true});
+    var data=leads.data||[];
+    var nNew=data.filter(function(l){return l.status==="new";}).length;
+    var nWon=data.filter(function(l){return l.status==="won";}).length;
+    $("#statGrid").innerHTML=
+      stat(data.length,"Total enquiries")+
+      stat(nNew,"New / unread")+
+      stat(nWon,"Won")+
+      stat(imgs.count||0,"Gallery images");
+    var recent=data.slice(0,6);
+    $("#recentLeads").innerHTML=recent.length?recent.map(function(l){
+      return "<tr><td>"+esc(l.name)+"</td><td>"+esc(l.event_type||"—")+"</td><td>"+badge(l.status)+"</td><td>"+timeAgo(l.created_at)+"</td></tr>";
+    }).join(""):'<tr><td colspan="4" class="empty">No enquiries yet.</td></tr>';
+  }
+  function stat(n,l){return '<div class="stat-card"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>';}
+
+  /* ---- LEADS ---- */
+  var leadFilter="all";
+  function renderLeadFilters(){
+    var bar=$("#leadFilters");
+    var opts=["all","new","contacted","quoted","won","lost","archived"];
+    bar.innerHTML=opts.map(function(s){return '<button class="btn btn-ghost btn-sm'+(leadFilter===s?" on":"")+'" data-f="'+s+'">'+(s==="all"?"All":s)+'</button>';}).join("");
+    $$("button",bar).forEach(function(b){ b.addEventListener("click",function(){ leadFilter=b.dataset.f; loadLeads(); }); });
+  }
+  async function loadLeads(){
+    renderLeadFilters();
+    var body=$("#leadsBody");
+    body.innerHTML='<tr><td colspan="6" class="loading-row"><div class="spinner" style="border-color:rgba(120,8,24,.2);border-top-color:var(--maroon);margin:0 auto;"></div></td></tr>';
+    var q=sb.from("leads").select("*").order("created_at",{ascending:false});
+    if(leadFilter!=="all") q=q.eq("status",leadFilter);
+    var r=await q;
+    if(r.error){ body.innerHTML='<tr><td colspan="6" class="empty">'+esc(r.error.message)+'</td></tr>'; return; }
+    var data=r.data||[];
+    if(!data.length){ body.innerHTML='<tr><td colspan="6"><div class="empty"><h3>No enquiries yet</h3><p>Leads from the website contact form will appear here.</p></div></td></tr>'; return; }
+    body.innerHTML=data.map(function(l){
+      var statusSel='<select data-id="'+l.id+'" class="lead-status" style="padding:.4rem .6rem;border-radius:8px;border:1px solid var(--line);font-size:.8rem;">'+
+        ["new","contacted","quoted","won","lost","archived"].map(function(s){return '<option value="'+s+'"'+(s===l.status?" selected":"")+'>'+s+'</option>';}).join("")+'</select>';
+      return "<tr>"+
+        "<td><strong>"+esc(l.name)+"</strong></td>"+
+        '<td><a href="tel:'+esc(l.phone)+'">'+esc(l.phone)+'</a>'+(l.email?'<br><span style="color:var(--t-dim);font-size:.8rem;">'+esc(l.email)+'</span>':"")+'</td>'+
+        "<td>"+esc(l.event_type||"—")+(l.message?'<br><span style="color:var(--t-dim);font-size:.78rem;">'+esc(l.message.slice(0,40))+(l.message.length>40?"…":"")+'</span>':"")+"</td>"+
+        "<td>"+esc(l.event_date||"—")+"</td>"+
+        "<td>"+statusSel+"</td>"+
+        '<td><div class="row-actions"><a class="btn btn-ghost btn-sm" href="https://wa.me/'+esc((l.phone||"").replace(/[^0-9]/g,""))+'" target="_blank" rel="noopener">WhatsApp</a><button class="btn btn-danger btn-sm lead-del" data-id="'+l.id+'">Delete</button></div></td></tr>';
+    }).join("");
+    $$(".lead-status",body).forEach(function(sel){
+      sel.addEventListener("change",async function(){
+        var r=await sb.from("leads").update({status:sel.value}).eq("id",sel.dataset.id);
+        toast(r.error?("Error: "+r.error.message):"Status updated");
+        if(!r.error) loadDashboard();
+      });
+    });
+    $$(".lead-del",body).forEach(function(btn){
+      btn.addEventListener("click",async function(){
+        if(!confirm("Delete this enquiry permanently?")) return;
+        var r=await sb.from("leads").delete().eq("id",btn.dataset.id);
+        if(r.error){ toast("Error: "+r.error.message); return; }
+        toast("Enquiry deleted"); loadLeads();
+      });
+    });
+  }
+
+  /* ---- GALLERY ---- */
+  async function loadGallery(){
+    var body=$("#galBody");
+    body.innerHTML='<tr><td colspan="5" class="loading-row"><div class="spinner" style="border-color:rgba(120,8,24,.2);border-top-color:var(--maroon);margin:0 auto;"></div></td></tr>';
+    var r=await sb.from("gallery_images").select("*").order("category").order("sort_order");
+    if(r.error){ body.innerHTML='<tr><td colspan="5" class="empty">'+esc(r.error.message)+'</td></tr>'; return; }
+    var data=r.data||[];
+    if(!data.length){ body.innerHTML='<tr><td colspan="5"><div class="empty"><h3>No images yet</h3><p>Add your first portfolio image.</p></div></td></tr>'; return; }
+    body.innerHTML=data.map(function(g){
+      return "<tr>"+
+        '<td><img class="thumb" src="'+esc(g.storage_url)+'" alt="'+esc(g.label||g.category)+'" onerror="this.style.opacity=.3" loading="lazy" decoding="async"></td>'+
+        '<td><span class="badge b-quoted">'+esc(g.category)+'</span></td>'+
+        "<td>"+esc(g.label||"—")+"</td>"+
+        "<td>"+esc(g.sort_order)+"</td>"+
+        '<td>'+(g.is_pinned?'<span class="badge b-won" title="Pinned to homepage">&#x1F4CD; Pinned</span>':'<span style="color:var(--t-dim);">—</span>')+'</td>'+
+        '<td><div class="row-actions"><button class="btn btn-ghost btn-sm gal-edit" data-id="'+g.id+'">Edit</button><button class="btn btn-danger btn-sm gal-del" data-id="'+g.id+'">Delete</button></div></td></tr>';
+    }).join("");
+    $$(".gal-del",body).forEach(function(btn){
+      btn.addEventListener("click",async function(){
+        if(!confirm("Delete this image?")) return;
+        var r=await sb.from("gallery_images").delete().eq("id",btn.dataset.id);
+        if(r.error){ toast("Error: "+r.error.message); return; }
+        toast("Image deleted"); loadGallery();
+      });
+    });
+    $$(".gal-edit",body).forEach(function(btn){
+      btn.addEventListener("click",function(){
+        var g=data.filter(function(x){return x.id===btn.dataset.id;})[0];
+        openImgModal(g);
+      });
+    });
+  }
+
+  $("#addImgBtn").addEventListener("click",function(){ openImgModal(null); });
+
+  function openImgModal(g){
+    var isEdit=!!g;
+    var bg=document.createElement("div"); bg.className="modal-bg";
+    bg.innerHTML='<div class="modal" role="dialog" aria-modal="true">'+
+      "<h2>"+(isEdit?"Edit image":"Add image")+"</h2>"+
+      '<div id="imErr"></div>'+
+      '<div class="field"><label>Category</label><select id="imCat">'+CATS.map(function(c){return '<option value="'+c+'"'+(g&&g.category===c?" selected":"")+'>'+c+'</option>';}).join("")+'</select></div>'+
+      '<div class="field"><label>'+(isEdit?"Replace image (optional)":"Image file")+'</label>'+
+        '<input id="imFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" style="padding:.6rem;">'+
+        '<p style="font-size:.72rem;color:var(--t-dim);margin-top:.4rem;">JPG, PNG, WebP or GIF, up to 50&nbsp;MB. The photo is uploaded to secure storage.</p>'+
+      '</div>'+
+      '<div class="field" id="imPreviewWrap" style="'+(g&&g.storage_url?"":"display:none;")+'"><label>Current image</label><img id="imPreview" src="'+(g?esc(g.storage_url):"")+'" alt="" style="width:100%;max-height:180px;object-fit:cover;border-radius:10px;border:1px solid var(--line);" onerror="this.style.opacity=.3" loading="lazy" decoding="async"></div>'+
+      '<div class="field"><label>Title</label><input id="imLabel" type="text" placeholder="e.g. Grand gold mandap setup" value="'+(g?esc(g.label||""):"")+'"></div>'+
+      '<div class="field"><label>Alt text (describes the photo for screen readers &amp; SEO)</label><input id="imAlt" type="text" placeholder="e.g. Gold-pillared wedding mandap with jasmine garlands" value="'+(g?esc(g.alt_text||""):"")+'"></div>'+
+      '<div class="field"><label>Description (shown in the photo viewer)</label><textarea id="imDesc" rows="2" placeholder="Optional detail shown under the photo…">'+(g?esc(g.description||""):"")+'</textarea></div>'+
+      '<div class="field"><label>Sort order</label><input id="imSort" type="number" value="'+(g?esc(g.sort_order):"100")+'"></div>'+
+      '<div class="field"><label style="display:flex;align-items:center;gap:.6rem;cursor:pointer;font-weight:500;"><input id="imPinned" type="checkbox" style="width:18px;height:18px;accent-color:var(--maroon);flex-shrink:0;"'+(g&&g.is_pinned?' checked':'')+'> Pin to homepage gallery</label><p style="font-size:.72rem;color:var(--t-dim);margin:.35rem 0 0 1.6rem;">Pinned photos automatically appear in the homepage gallery section.</p></div>'+
+      '<div class="modal-actions"><button class="btn btn-ghost" id="imCancel">Cancel</button><button class="btn btn-primary" id="imSave">'+(isEdit?"Save":"Upload &amp; publish")+'</button></div>'+
+    "</div>";
+    document.body.appendChild(bg);
+    bg.addEventListener("click",function(e){ if(e.target===bg) bg.remove(); });
+    $("#imCancel",bg).addEventListener("click",function(){ bg.remove(); });
+
+    $("#imFile",bg).addEventListener("change",function(){
+      var f=this.files&&this.files[0]; if(!f) return;
+      $("#imPreview",bg).src=URL.createObjectURL(f); $("#imPreviewWrap",bg).style.display="";
+    });
+
+    $("#imSave",bg).addEventListener("click",async function(){
+      var btn=this;
+      var file=$("#imFile",bg).files&&$("#imFile",bg).files[0];
+      var label=$("#imLabel",bg).value.trim();
+      var alt=$("#imAlt",bg).value.trim();
+      if(!isEdit && !file){ msg($("#imErr",bg),"Please choose an image file to upload.","err"); return; }
+      if(file){
+        if(file.size>50*1024*1024){ msg($("#imErr",bg),"Image is larger than 50 MB. Please choose a smaller file.","err"); return; }
+        if(!/^image\/(jpe?g|png|webp|gif)$/.test(file.type)){ msg($("#imErr",bg),"Only JPG, PNG, WebP or GIF images are allowed.","err"); return; }
+      }
+      if(!alt && !label){ msg($("#imErr",bg),"Please add a title or alt text so the photo is accessible.","err"); return; }
+
+      btn.disabled=true; btn.innerHTML='<span class="spinner"></span>';
+      var ses=await sb.auth.getSession();
+      var email=(ses.data.session&&ses.data.session.user)?ses.data.session.user.email:null;
+
+      var publicUrl=isEdit?g.storage_url:null, storedName=isEdit?g.filename:null;
+      try{
+        if(file){
+          var ext=(file.name.split(".").pop()||"jpg").toLowerCase().replace(/[^a-z0-9]/g,"");
+          var path=$("#imCat",bg).value+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
+          var up=await sb.storage.from("gallery-images").upload(path,file,{cacheControl:"3600",upsert:false,contentType:file.type});
+          if(up.error) throw up.error;
+          publicUrl=sb.storage.from("gallery-images").getPublicUrl(path).data.publicUrl;
+          storedName=path;
+        }
+      }catch(err){
+        btn.disabled=false; btn.textContent=isEdit?"Save":"Upload & publish";
+        msg($("#imErr",bg),"Upload failed: "+(err.message||err),"err"); return;
+      }
+
+      var rec={category:$("#imCat",bg).value,storage_url:publicUrl,label:label,alt_text:alt||label||null,description:$("#imDesc",bg).value.trim()||null,filename:storedName||"image.jpg",sort_order:parseInt($("#imSort",bg).value,10)||100,is_pinned:!!($("#imPinned",bg)&&$("#imPinned",bg).checked)};
+      if(!isEdit) rec.uploaded_by=email;
+
+      var r=isEdit?await sb.from("gallery_images").update(rec).eq("id",g.id):await sb.from("gallery_images").insert(rec);
+      btn.disabled=false; btn.textContent=isEdit?"Save":"Upload & publish";
+      if(r.error){ msg($("#imErr",bg),r.error.message,"err"); return; }
+      bg.remove(); toast(isEdit?"Image updated":"Image uploaded & published"); loadGallery();
+    });
+  }
+
+  /* ---- EVENTS ---- */
+  async function loadEvents(){
+    var body=$("#eventsBody");
+    body.innerHTML='<tr><td colspan="6" class="loading-row"><div class="spinner" style="border-color:rgba(120,8,24,.2);border-top-color:var(--maroon);margin:0 auto;"></div></td></tr>';
+    var r=await sb.from("events").select("*").order("sort_order",{ascending:false});
+    if(r.error){ body.innerHTML='<tr><td colspan="6" class="empty">'+esc(r.error.message)+'</td></tr>'; return; }
+    var data=r.data||[];
+    if(!data.length){ body.innerHTML='<tr><td colspan="6"><div class="empty"><h3>No events yet</h3><p>Add your first showcased event.</p></div></td></tr>'; return; }
+    body.innerHTML=data.map(function(ev){
+      return "<tr>"+
+        "<td><strong>"+esc(ev.title)+"</strong></td>"+
+        '<td><span class="badge b-quoted">'+esc(ev.category)+'</span></td>'+
+        "<td>"+esc(ev.event_date||"—")+"</td>"+
+        "<td>"+esc(ev.venue||"—")+"</td>"+
+        "<td>"+(ev.is_published?'<span class="badge b-won">published</span>':'<span class="badge b-archived">draft</span>')+"</td>"+
+        '<td><div class="row-actions"><button class="btn btn-ghost btn-sm ev-edit" data-id="'+ev.id+'">Edit</button><button class="btn btn-danger btn-sm ev-del" data-id="'+ev.id+'">Delete</button></div></td>'+
+      "</tr>";
+    }).join("");
+    $$(".ev-del",body).forEach(function(btn){
+      btn.addEventListener("click",async function(){
+        if(!confirm("Delete this event?")) return;
+        var r=await sb.from("events").delete().eq("id",btn.dataset.id);
+        if(r.error){ toast("Error: "+r.error.message); return; }
+        toast("Event deleted"); loadEvents();
+      });
+    });
+    $$(".ev-edit",body).forEach(function(btn){
+      btn.addEventListener("click",function(){
+        var ev=data.filter(function(x){return x.id===btn.dataset.id;})[0];
+        openEventModal(ev);
+      });
+    });
+  }
+
+  $("#addEventBtn").addEventListener("click",function(){ openEventModal(null); });
+
+  function openEventModal(ev){
+    var isEdit=!!ev;
+    var bg=document.createElement("div"); bg.className="modal-bg";
+    bg.innerHTML='<div class="modal" role="dialog" aria-modal="true">'+
+      "<h2>"+(isEdit?"Edit event":"Add event")+"</h2>"+
+      '<div id="evErr"></div>'+
+      '<div class="field"><label>Title</label><input id="evTitle" type="text" value="'+(ev?esc(ev.title):"")+'"></div>'+
+      '<div class="field"><label>Category</label><select id="evCat">'+CATS.map(function(c){return '<option value="'+c+'"'+(ev&&ev.category===c?" selected":"")+'>'+c+'</option>';}).join("")+'</select></div>'+
+      '<div class="field"><label>Event date</label><input id="evDate" type="date" value="'+(ev&&ev.event_date?esc(ev.event_date):"")+'"></div>'+
+      '<div class="field"><label>Venue</label><input id="evVenue" type="text" value="'+(ev?esc(ev.venue||""):"")+'"></div>'+
+      '<div class="field"><label>Location</label><input id="evLoc" type="text" value="'+(ev?esc(ev.location||""):"")+'"></div>'+
+      '<div class="field"><label>Cover image URL</label><input id="evCover" type="url" value="'+(ev?esc(ev.cover_url||""):"")+'"></div>'+
+      '<div class="field"><label>Description</label><textarea id="evDesc" rows="3">'+(ev?esc(ev.description||""):"")+'</textarea></div>'+
+      '<div class="field"><label><input id="evPub" type="checkbox"'+(!ev||ev.is_published?" checked":"")+'> Published</label></div>'+
+      '<div class="modal-actions"><button class="btn btn-ghost" id="evCancel">Cancel</button><button class="btn btn-primary" id="evSave">'+(isEdit?"Save":"Add")+'</button></div>'+
+    "</div>";
+    document.body.appendChild(bg);
+    bg.addEventListener("click",function(e){ if(e.target===bg) bg.remove(); });
+    $("#evCancel",bg).addEventListener("click",function(){ bg.remove(); });
+    $("#evSave",bg).addEventListener("click",async function(){
+      var rec={title:$("#evTitle",bg).value.trim(),category:$("#evCat",bg).value,event_date:$("#evDate",bg).value||null,venue:$("#evVenue",bg).value.trim()||null,location:$("#evLoc",bg).value.trim()||null,cover_url:$("#evCover",bg).value.trim()||null,description:$("#evDesc",bg).value.trim()||null,is_published:$("#evPub",bg).checked};
+      if(!rec.title){ msg($("#evErr",bg),"Title is required","err"); return; }
+      var r=isEdit?await sb.from("events").update(rec).eq("id",ev.id):await sb.from("events").insert(rec);
+      if(r.error){ msg($("#evErr",bg),r.error.message,"err"); return; }
+      bg.remove(); toast(isEdit?"Event updated":"Event added"); loadEvents();
+    });
+  }
+
+  /* ---- BLOG ---- */
+  function slugify(t){return t.toLowerCase().replace(/[^a-z0-9\s-]/g,"").trim().replace(/\s+/g,"-").slice(0,60);}
+  async function loadBlog(){
+    var body=$("#blogBody");
+    body.innerHTML='<tr><td colspan="5" class="loading-row"><div class="spinner" style="border-color:rgba(120,8,24,.2);border-top-color:var(--maroon);margin:0 auto;"></div></td></tr>';
+    var r=await sb.from("blog_posts").select("*").order("created_at",{ascending:false});
+    if(r.error){ body.innerHTML='<tr><td colspan="5" class="empty">'+esc(r.error.message)+'</td></tr>'; return; }
+    var data=r.data||[];
+    if(!data.length){ body.innerHTML='<tr><td colspan="5"><div class="empty"><h3>No posts yet</h3><p>Write your first weekly post — it will appear on the Journal page instantly.</p></div></td></tr>'; return; }
+    body.innerHTML=data.map(function(p){
+      return "<tr>"+
+        "<td><strong>"+esc(p.title)+"</strong><br><span style=\"color:var(--t-dim);font-size:.76rem;\">/"+esc(p.slug)+"</span></td>"+
+        '<td><span class="badge b-quoted">'+esc(p.tag)+'</span></td>'+
+        "<td>"+(p.is_published?'<span class="badge b-won">published</span>':'<span class="badge b-archived">draft</span>')+"</td>"+
+        "<td>"+esc((p.created_at||"").slice(0,10))+"</td>"+
+        '<td><div class="row-actions"><button class="btn btn-ghost btn-sm post-edit" data-id="'+p.id+'">Edit</button><button class="btn btn-danger btn-sm post-del" data-id="'+p.id+'">Delete</button></div></td>'+
+      "</tr>";
+    }).join("");
+    $$(".post-del",body).forEach(function(btn){
+      btn.addEventListener("click",async function(){
+        if(!confirm("Delete this post permanently?")) return;
+        var r=await sb.from("blog_posts").delete().eq("id",btn.dataset.id);
+        if(r.error){ toast("Error: "+r.error.message); return; }
+        toast("Post deleted"); loadBlog();
+      });
+    });
+    $$(".post-edit",body).forEach(function(btn){
+      btn.addEventListener("click",function(){
+        var p=data.filter(function(x){return x.id===btn.dataset.id;})[0];
+        openPostModal(p);
+      });
+    });
+  }
+
+  $("#addPostBtn").addEventListener("click",function(){ openPostModal(null); });
+
+  function openPostModal(p){
+    var isEdit=!!p;
+    var bg=document.createElement("div"); bg.className="modal-bg";
+    bg.innerHTML='<div class="modal" role="dialog" aria-modal="true" style="max-width:620px;">'+
+      "<h2>"+(isEdit?"Edit post":"New post")+"</h2>"+
+      '<div id="poErr"></div>'+
+      '<div class="field"><label>Title</label><input id="poTitle" type="text" value="'+(p?esc(p.title):"")+'" placeholder="e.g. Best Wedding Themes for 2026"></div>'+
+      '<div class="field"><label>Tag</label><select id="poTag">'+["News","Wedding Décor","Culture","Planning","Tents","Guide","Offers"].map(function(t){return '<option value="'+t+'"'+(p&&p.tag===t?" selected":"")+'>'+t+'</option>';}).join("")+'</select></div>'+
+      '<div class="field"><label>Short summary (shown on Journal page)</label><textarea id="poExcerpt" rows="2" placeholder="One or two sentences…">'+(p?esc(p.excerpt||""):"")+'</textarea></div>'+
+      '<div class="field"><label>Post content (paragraphs separated by blank lines)</label><textarea id="poContent" rows="9" placeholder="Write your post here…">'+(p?esc(p.content||""):"")+'</textarea></div>'+
+      '<div class="field"><label>Cover image URL (optional)</label><input id="poCover" type="url" value="'+(p?esc(p.cover_url||""):"")+'"></div>'+
+      '<div class="field"><label><input id="poPub" type="checkbox"'+(!p||p.is_published?" checked":"")+'> Published (visible on website)</label></div>'+
+      '<div class="modal-actions"><button class="btn btn-ghost" id="poCancel">Cancel</button><button class="btn btn-primary" id="poSave">'+(isEdit?"Save":"Publish")+'</button></div>'+
+    "</div>";
+    document.body.appendChild(bg);
+    bg.addEventListener("click",function(e){ if(e.target===bg) bg.remove(); });
+    $("#poCancel",bg).addEventListener("click",function(){ bg.remove(); });
+    $("#poSave",bg).addEventListener("click",async function(){
+      var title=$("#poTitle",bg).value.trim();
+      var content=$("#poContent",bg).value.trim();
+      if(!title){ msg($("#poErr",bg),"Title is required","err"); return; }
+      if(!content){ msg($("#poErr",bg),"Post content is required","err"); return; }
+      var rec={title:title,tag:$("#poTag",bg).value,excerpt:$("#poExcerpt",bg).value.trim()||null,content:content,cover_url:$("#poCover",bg).value.trim()||null,is_published:$("#poPub",bg).checked};
+      if(!isEdit) rec.slug=slugify(title)+"-"+Date.now().toString(36).slice(-4);
+      var r=isEdit?await sb.from("blog_posts").update(rec).eq("id",p.id):await sb.from("blog_posts").insert(rec);
+      if(r.error){ msg($("#poErr",bg),r.error.message,"err"); return; }
+      bg.remove(); toast(isEdit?"Post updated":"Post published — live on the Journal page"); loadBlog();
+    });
+  }
+
+  /* ---- SEO ---- */
+  async function loadSeo(){
+    var body=$("#seoBody");
+    body.innerHTML='<tr><td colspan="4" class="loading-row"><div class="spinner" style="border-color:rgba(120,8,24,.2);border-top-color:var(--maroon);margin:0 auto;"></div></td></tr>';
+    var r=await sb.from("blog_posts").select("*").order("created_at",{ascending:false});
+    if(r.error){ body.innerHTML='<tr><td colspan="4" class="empty">'+esc(r.error.message)+'</td></tr>'; return; }
+    var data=r.data||[];
+    if(!data.length){ body.innerHTML='<tr><td colspan="4"><div class="empty"><h3>No posts yet</h3><p>Blog posts and their search appearance show here.</p></div></td></tr>'; return; }
+    body.innerHTML=data.map(function(p){
+      var ex=p.excerpt||"";
+      var warn=(!ex||ex.length<50)?' <span class="badge b-contacted" title="Short descriptions rank poorly">short</span>':(ex.length>160?' <span class="badge b-contacted">long</span>':' <span class="badge b-won">good</span>');
+      return "<tr>"+
+        "<td><strong>"+esc(p.title)+"</strong>"+(p.is_published?"":' <span class="badge b-archived">draft</span>')+"</td>"+
+        "<td style=\"font-size:.8rem;color:var(--t-mut);\">/"+esc(p.slug)+"</td>"+
+        "<td>"+esc(ex.slice(0,90))+(ex.length>90?"…":"")+warn+"</td>"+
+        '<td><button class="btn btn-ghost btn-sm seo-edit" data-id="'+p.id+'">Edit</button></td>'+
+      "</tr>";
+    }).join("");
+    $$(".seo-edit",body).forEach(function(btn){
+      btn.addEventListener("click",function(){
+        var p=data.filter(function(x){return x.id===btn.dataset.id;})[0];
+        openPostModal(p);
+      });
+    });
+  }
+
+  /* ---- CUSTOMERS ---- */
+  async function loadCustomers(){
+    var body=$("#custBody");
+    body.innerHTML='<tr><td colspan="6" class="loading-row"><div class="spinner" style="border-color:rgba(120,8,24,.2);border-top-color:var(--maroon);margin:0 auto;"></div></td></tr>';
+    var r=await sb.from("leads").select("name,phone,status,created_at").order("created_at",{ascending:false});
+    if(r.error){ body.innerHTML='<tr><td colspan="6" class="empty">'+esc(r.error.message)+'</td></tr>'; return; }
+    var map={};
+    (r.data||[]).forEach(function(l){
+      var k=(l.phone||"").replace(/[^0-9]/g,"");
+      if(!k) return;
+      if(!map[k]) map[k]={name:l.name,phone:l.phone,count:0,won:0,last:l.created_at};
+      map[k].count++;
+      if(l.status==="won") map[k].won++;
+      if(l.created_at>map[k].last){ map[k].last=l.created_at; map[k].name=l.name; }
+    });
+    var rows=Object.keys(map).map(function(k){return map[k];});
+    if(!rows.length){ body.innerHTML='<tr><td colspan="6"><div class="empty"><h3>No customers yet</h3><p>Customers appear here once enquiries arrive.</p></div></td></tr>'; return; }
+    body.innerHTML=rows.map(function(cst){
+      return "<tr>"+
+        "<td><strong>"+esc(cst.name)+"</strong></td>"+
+        '<td><a href="tel:'+esc(cst.phone)+'">'+esc(cst.phone)+'</a></td>'+
+        "<td>"+cst.count+"</td>"+
+        "<td>"+(cst.won?'<span class="badge b-won">'+cst.won+'</span>':"—")+"</td>"+
+        "<td>"+esc((cst.last||"").slice(0,10))+"</td>"+
+        '<td><a class="btn btn-ghost btn-sm" href="https://wa.me/'+esc((cst.phone||"").replace(/[^0-9]/g,""))+'" target="_blank" rel="noopener">WhatsApp</a></td>'+
+      "</tr>";
+    }).join("");
+  }
+
+  /* ---- SETTINGS ---- */
+  async function loadSettings(){
+    var s=await sb.auth.getSession();
+    $("#setEmail").textContent=s.data.session?s.data.session.user.email:"—";
+    var r=await sb.from("audit_log").select("table_name,action,actor,changed_at").order("changed_at",{ascending:false}).limit(8);
+    var rows=(r.data||[]);
+    $("#actBody").innerHTML=rows.length?rows.map(function(a){
+      return "<tr><td>"+timeAgo(a.changed_at)+"</td><td>"+esc(a.actor||"—")+"</td><td>"+badge(a.action.toLowerCase())+"</td><td>"+esc(a.table_name)+"</td></tr>";
+    }).join(""):'<tr><td colspan="4" class="empty">No activity recorded yet.</td></tr>';
+  }
+  $("#setSave").addEventListener("click",async function(){
+    var p1=$("#setPass").value, p2=$("#setPass2").value;
+    if(p1.length<8){ msg($("#setMsg"),"Password must be at least 8 characters.","err"); return; }
+    if(p1!==p2){ msg($("#setMsg"),"Passwords do not match.","err"); return; }
+    var btn=$("#setSave"); btn.disabled=true;
+    var r=await sb.auth.updateUser({password:p1});
+    btn.disabled=false;
+    if(r.error){ msg($("#setMsg"),r.error.message,"err"); return; }
+    $("#setPass").value=""; $("#setPass2").value="";
+    msg($("#setMsg"),"Password updated successfully.","ok");
+  });
+
+  /* ---- USERS ---- */
+  async function loadUsers(){
+    var body=$("#usersBody");
+    body.innerHTML='<tr><td colspan="4" class="loading-row"><div class="spinner" style="border-color:rgba(120,8,24,.2);border-top-color:var(--maroon);margin:0 auto;"></div></td></tr>';
+    var r=await sb.from("profiles").select("full_name,email,role,created_at").order("created_at",{ascending:true});
+    if(r.error){ body.innerHTML='<tr><td colspan="4" class="empty">'+esc(r.error.message)+'</td></tr>'; return; }
+    var data=r.data||[];
+    if(!data.length){ body.innerHTML='<tr><td colspan="4"><div class="empty"><h3>No users</h3><p>Admin accounts will appear here.</p></div></td></tr>'; return; }
+    body.innerHTML=data.map(function(u){
+      return "<tr>"+
+        "<td><strong>"+esc(u.full_name||"—")+"</strong></td>"+
+        "<td>"+esc(u.email||"—")+"</td>"+
+        '<td><span class="badge b-quoted">'+esc(u.role||"user")+'</span></td>'+
+        "<td>"+esc((u.created_at||"").slice(0,10))+"</td>"+
+      "</tr>";
+    }).join("");
+  }
+
+  /* ---- HELPERS ---- */
+  function badge(s){return '<span class="badge b-'+esc(s)+'">'+esc(s)+'</span>';}
+  function timeAgo(ts){var d=Math.floor((Date.now()-new Date(ts))/1000);if(d<60)return"just now";if(d<3600)return Math.floor(d/60)+"m ago";if(d<86400)return Math.floor(d/3600)+"h ago";return Math.floor(d/86400)+"d ago";}
+
+  /* ---- BOOT ---- */
+  async function boot(){
+    var s=await sb.auth.getSession();
+    if(!s.data.session){ $("#loginView").classList.remove("hidden"); $("#appView").classList.add("hidden"); return; }
+    $("#loginView").classList.add("hidden"); $("#appView").classList.remove("hidden");
+    $("#sideUser").textContent=s.data.session.user.email;
+    loadDashboard();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>
